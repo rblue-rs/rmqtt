@@ -8,12 +8,20 @@
 name: iOS buildable
 
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# One macos-15 job per PR/ref. Feature-branch push + pull_request used to
+# queue two identical iOS jobs; unused queued jobs were cancelled after ~15m
+# without a runner (runner_id 0), which is not a passing check.
+concurrency:
+  group: ios-buildable-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   ios-arm64:
