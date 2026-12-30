@@ -1,7 +1,7 @@
 name: mqtt_flutter_example
-description: Minimal Flutter sample app for the experimental mqtt_flutter FFI plugin skeleton.
+description: Enterprise MQTT client demo for the experimental rmqtt_flutter FFI plugin.
 publish_to: none
-version: 0.1.0+1
+version: 0.2.0+1
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   rmqtt_flutter:
     path: ../
+  shared_preferences: ^2.5.3
 
 dev_dependencies:
   flutter_test:

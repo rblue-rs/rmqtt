@@ -68,14 +68,22 @@ class SettingsScreen extends StatelessWidget {
                   const SectionTitle('关于与能力边界'),
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
-                    title: const Text('实验性 FFI 客户端说明'),
+                    childrenPadding: EdgeInsets.zero,
+                    title: const Text('能力边界'),
                     children: [
                       Text(
-                        '本演示用于展示 rmqtt_flutter 的企业工作台 UI。'
-                        'Rust panic=abort；iOS 不保证后台长连接；'
-                        '构建成功不等于真机 TLS 验证。',
+                        '· Keepalive 默认 0（关闭），勿假写成 60s\n'
+                        '· TLS/WSS 始终校验证书链与主机名，无 skip-verify\n'
+                        '· MQTT 5 keepalive 0–4、Clean Start false、Will QoS 2 为 Unsupported (6)\n'
+                        '· 重连默认关闭且次数有限\n'
+                        '· QoS 2 仅 PUBCOMP 为协议确认完成\n'
+                        '· 取消只停本地等待，不撤回已发报文\n'
+                        '· 非 MQTT broker；无 Flutter Web 原生插件；'
+                        '不承诺真机 TLS 认证或 iOS 后台常驻\n'
+                        '· Rust panic=abort 会终止进程',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
+                              height: 1.45,
                             ),
                       ),
                       const SizedBox(height: 8),
@@ -86,6 +94,11 @@ class SettingsScreen extends StatelessWidget {
                           app.showToast('已复制脱敏摘要');
                         },
                         child: const Text('复制脱敏诊断'),
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton.tonal(
+                        onPressed: () => app.shutdownRuntime(),
+                        child: const Text('释放运行时'),
                       ),
                     ],
                   ),

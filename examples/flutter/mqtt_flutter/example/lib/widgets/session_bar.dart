@@ -47,10 +47,9 @@ class SessionBar extends StatelessWidget {
                   children: [
                     StatusPill(
                       label: state.zhLabel,
-                      accent: state == MqttConnectionState.connected
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
-                      tonal: state != MqttConnectionState.connected,
+                      tone: state == MqttConnectionState.connected
+                          ? StatusPillTone.tertiary
+                          : StatusPillTone.tonal,
                     ),
                     StatusPill(label: profile.protocol.shortLabel),
                     StatusPill(label: profile.transport.label),
@@ -59,7 +58,7 @@ class SessionBar extends StatelessWidget {
                     ),
                     StatusPill(
                       label:
-                          'SP ${app.sessionPresent ?? "—"}',
+                          'SP ${app.sessionPresent ?? '—'}',
                     ),
                   ],
                 ),
@@ -107,6 +106,17 @@ class _ProfileMenu extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(right: 8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: app.connectionState == MqttConnectionState.connected
+                      ? scheme.tertiary
+                      : scheme.onSurfaceVariant.withValues(alpha: 0.45),
+                ),
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

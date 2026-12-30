@@ -78,10 +78,18 @@ class _MessageDetailSheetState extends State<MessageDetailSheet> {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      StatusPill(label: message.direction.label),
+                      StatusPill(
+                        label: message.direction.label,
+                        tone: message.direction == MessageDirection.inbound
+                            ? StatusPillTone.tertiary
+                            : StatusPillTone.primary,
+                      ),
                       StatusPill(label: 'QoS ${message.qos.code}'),
                       if (message.retain)
-                        const StatusPill(label: 'Retain'),
+                        const StatusPill(
+                          label: 'Retain',
+                          tone: StatusPillTone.warning,
+                        ),
                     ],
                   ),
                   const SizedBox(height: 14),

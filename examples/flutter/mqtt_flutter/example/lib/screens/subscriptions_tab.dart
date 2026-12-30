@@ -71,11 +71,11 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
                 children: [
                   StatusPill(
                     label:
-                        '${app.subscriptions.length}/${ProfileValidator.maxSubscriptionKeys}',
+                        '配额 ${app.subscriptions.length} / ${ProfileValidator.maxSubscriptionKeys}',
                   ),
                   StatusPill(
                     label:
-                        '${app.subscriptionByteUsage}/${ProfileValidator.maxSubscriptionBytes} B',
+                        '${app.subscriptionByteUsage} / ${ProfileValidator.maxSubscriptionBytes} B',
                   ),
                 ],
               ),
@@ -116,11 +116,10 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
                                         children: [
                                           StatusPill(
                                             label:
-                                                'QoS ${sub.requestedQos.code}→${sub.grantedQos.code}',
+                                                'QoS ${sub.requestedQos.code} → ${sub.grantedQos.code}',
                                           ),
                                           StatusPill(
-                                            label: '${sub.messageCount} 条',
-                                            tonal: true,
+                                            label: '${sub.messageCount} 条消息',
                                           ),
                                         ],
                                       ),
@@ -130,7 +129,7 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
                                 FilledButton.tonal(
                                   onPressed: () =>
                                       app.unsubscribe(sub.topic),
-                                  child: const Text('取消'),
+                                  child: const Text('退订'),
                                 ),
                               ],
                             ),

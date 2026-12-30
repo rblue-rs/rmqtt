@@ -29,22 +29,27 @@ class _PublishSheetState extends State<PublishSheet> {
   late MqttQos _qos;
   late PayloadFormat _format;
   late bool _retain;
+  var _ready = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_ready) return;
     final app = AppScope.of(context);
     _topicCtrl = TextEditingController(text: app.publishTopic);
     _payloadCtrl = TextEditingController(text: app.publishPayload);
     _qos = app.publishQos;
     _format = app.publishFormat;
     _retain = app.publishRetain;
+    _ready = true;
   }
 
   @override
   void dispose() {
-    _topicCtrl.dispose();
-    _payloadCtrl.dispose();
+    if (_ready) {
+      _topicCtrl.dispose();
+      _payloadCtrl.dispose();
+    }
     super.dispose();
   }
 
@@ -71,13 +76,18 @@ class _PublishSheetState extends State<PublishSheet> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_ready) {
+      return const SizedBox.shrink();
+    }
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final app = AppScope.of(context);
     final bytes = _byteCount();
     final overLimit = bytes > ProfileValidator.maxPublishBytes;
+    final jsonValid =
+        _format == PayloadFormat.json && isValidJson(_payloadCtrl.text);
     final jsonInvalid = _format == PayloadFormat.json &&
         _payloadCtrl.text.isNotEmpty &&
-        !isValidJson(_payloadCtrl.text);
+        !jsonValid;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -102,9 +112,11 @@ class _PublishSheetState extends State<PublishSheet> {
               ],
             ),
             const SizedBox(height: 12),
+            Text('Topic', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
             TextField(
               controller: _topicCtrl,
-              decoration: const InputDecoration(labelText: 'Topic'),
+              decoration: const InputDecoration(hintText: 'topic/path'),
             ),
             if (app.topicHistory.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -114,10 +126,7 @@ class _PublishSheetState extends State<PublishSheet> {
                 children: [
                   for (final topic in app.topicHistory.take(6))
                     ActionChip(
-                      label: Text(
-                        topic,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      label: Text(topic, overflow: TextOverflow.ellipsis),
                       onPressed: () {
                         setState(() => _topicCtrl.text = topic);
                       },
@@ -126,47 +135,49 @@ class _PublishSheetState extends State<PublishSheet> {
               ),
             ],
             const SizedBox(height: 12),
-            Text('QoS', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 6),
-            PillSegmentBar<MqttQos>(
-              values: MqttQos.values,
-              selected: _qos,
-              labelOf: (q) => 'QoS ${q.code}',
-              onSelected: (q) => setState(() => _qos = q),
-            ),
-            const SizedBox(height: 12),
-            Text('载荷格式', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 6),
-            PillSegmentBar<PayloadFormat>(
-              values: PayloadFormat.values,
-              selected: _format,
-              labelOf: (f) {
-                switch (f) {
-                  case PayloadFormat.json:
-                    return 'JSON';
-                  case PayloadFormat.text:
-                    return 'Text';
-                  case PayloadFormat.hex:
-                    return 'Hex';
-                }
-              },
-              onSelected: (f) => setState(() => _format = f),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _payloadCtrl,
-              maxLines: 8,
-              onChanged: (_) => setState(() {}),
-              style: const TextStyle(fontFamily: AppTheme.monoFamily),
-              decoration: InputDecoration(
-                labelText: 'Payload',
-                alignLabelWithHint: true,
-                errorText: jsonInvalid ? 'JSON 无效' : null,
-              ),
-            ),
-            const SizedBox(height: 6),
             Row(
               children: [
+                Expanded(
+                  child: PillSegmentBar<MqttQos>(
+                    values: MqttQos.values,
+                    selected: _qos,
+                    labelOf: (q) => '${q.code}',
+                    onSelected: (q) => setState(() => _qos = q),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: PillSegmentBar<PayloadFormat>(
+                    values: PayloadFormat.values,
+                    selected: _format,
+                    labelOf: (f) {
+                      switch (f) {
+                        case PayloadFormat.json:
+                          return 'JSON';
+                        case PayloadFormat.text:
+                          return 'Text';
+                        case PayloadFormat.hex:
+                          return 'Hex';
+                      }
+                    },
+                    onSelected: (f) => setState(() => _format = f),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text('Payload', style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(width: 8),
+                if (_format == PayloadFormat.json)
+                  StatusPill(
+                    label: jsonValid ? 'JSON 有效' : 'JSON 无效',
+                    tone: jsonValid
+                        ? StatusPillTone.tertiary
+                        : StatusPillTone.warning,
+                  ),
+                const Spacer(),
                 Text(
                   '$bytes / ${ProfileValidator.maxPublishBytes} B',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -175,19 +186,32 @@ class _PublishSheetState extends State<PublishSheet> {
                             : scheme.onSurfaceVariant,
                       ),
                 ),
-                const Spacer(),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: const Text('Retain'),
-                  value: _retain,
-                  onChanged: (v) => setState(() => _retain = v),
-                ),
               ],
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _payloadCtrl,
+              maxLines: 8,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontFamily: AppTheme.monoFamily),
+              decoration: const InputDecoration(
+                hintText: '{"cmd":"pause"}',
+                alignLabelWithHint: true,
+              ),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
+                Row(
+                  children: [
+                    const Text('Retain'),
+                    Switch(
+                      value: _retain,
+                      onChanged: (v) => setState(() => _retain = v),
+                    ),
+                  ],
+                ),
+                const Spacer(),
                 FilledButton.tonal(
                   onPressed: _format == PayloadFormat.json
                       ? () {
@@ -201,8 +225,8 @@ class _PublishSheetState extends State<PublishSheet> {
                       : null,
                   child: const Text('格式化 JSON'),
                 ),
-                const Spacer(),
-                FilledButton(
+                const SizedBox(width: 8),
+                FilledButton.icon(
                   onPressed: (overLimit || jsonInvalid)
                       ? null
                       : () async {
@@ -210,7 +234,8 @@ class _PublishSheetState extends State<PublishSheet> {
                           await app.publishFromComposer();
                           if (context.mounted) Navigator.pop(context);
                         },
-                  child: const Text('发送'),
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  label: const Text('发送'),
                 ),
               ],
             ),

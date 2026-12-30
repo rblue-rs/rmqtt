@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rmqtt_flutter/rmqtt_flutter.dart';
 
 import '../models/connection_profile.dart';
 import '../models/workbench_models.dart';
@@ -52,7 +53,7 @@ class MessagesTab extends StatelessWidget {
                   Expanded(
                     child: TextField(
                       decoration: const InputDecoration(
-                        hintText: '搜索 Topic',
+                        hintText: '按 Topic 筛选 (+/#)',
                         prefixIcon: Icon(Icons.search_rounded),
                       ),
                       onChanged: app.setTopicFilter,
@@ -79,21 +80,34 @@ class MessagesTab extends StatelessWidget {
             if (app.messagesPaused)
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: StatusPill(
+                child: const StatusPill(
                   label: '已暂停捕获',
-                  accent: Theme.of(context).colorScheme.tertiary,
+                  tone: StatusPillTone.warning,
                 ),
               ),
             Expanded(
               child: list.isEmpty
                   ? Center(
-                      child: Text(
-                        '暂无消息',
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '暂无消息',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyLarge
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: () => PublishSheet.show(context),
+                            child: const Text('发布消息'),
+                          ),
+                        ],
                       ),
                     )
                   : ListView.builder(
@@ -175,15 +189,33 @@ class _QuickPublishBarState extends State<_QuickPublishBar> {
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(
+              PopupMenuButton<MqttQos>(
+                initialValue: app.quickPublishQos,
+                onSelected: (q) {
+                  app.quickPublishQos = q;
+                  setState(() {});
+                },
+                itemBuilder: (context) => [
+                  for (final q in MqttQos.values)
+                    PopupMenuItem(
+                      value: q,
+                      child: Text('QoS ${q.code}'),
+                    ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: StatusPill(label: 'QoS ${app.quickPublishQos.code}'),
+                ),
+              ),
+              const SizedBox(width: 4),
+              FilledButton.icon(
                 onPressed: () {
                   app.publishTopic = _ctrl!.text;
-                  app.publishPayload = '{"ping":true}';
-                  app.publishFormat = PayloadFormat.json;
                   app.publishQos = app.quickPublishQos;
                   PublishSheet.show(context);
                 },
-                child: const Text('发布'),
+                icon: const Icon(Icons.send_rounded, size: 18),
+                label: const Text('发布'),
               ),
             ],
           ),
@@ -212,13 +244,22 @@ class _MessageCard extends StatelessWidget {
             children: [
               StatusPill(
                 label: message.direction.label,
-                accent: inbound ? scheme.tertiaryContainer : scheme.primary,
+                tone: inbound
+                    ? StatusPillTone.tertiary
+                    : StatusPillTone.primary,
               ),
               const SizedBox(width: 6),
               StatusPill(label: 'QoS ${message.qos.code}'),
+              if (message.retain) ...[
+                const SizedBox(width: 6),
+                const StatusPill(
+                  label: 'Retain',
+                  tone: StatusPillTone.warning,
+                ),
+              ],
               const Spacer(),
               Text(
-                _timeLabel(message.timestamp),
+                '${message.byteLength} B  ${_timeLabel(message.timestamp)}',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -226,14 +267,16 @@ class _MessageCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          MonoText(
+          Text(
             message.topic,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
           ),
           const SizedBox(height: 6),
-          Text(
+          MonoText(
             message.preview(),
             maxLines: 3,
             overflow: TextOverflow.ellipsis,

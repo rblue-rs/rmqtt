@@ -31,26 +31,45 @@ class TonalCard extends StatelessWidget {
   }
 }
 
+enum StatusPillTone { tonal, primary, tertiary, warning, custom }
+
 class StatusPill extends StatelessWidget {
   const StatusPill({
     required this.label,
-    this.tonal = true,
-    this.accent,
+    this.tone = StatusPillTone.tonal,
+    this.background,
+    this.foreground,
     super.key,
   });
 
   final String label;
-  final bool tonal;
-  final Color? accent;
+  final StatusPillTone tone;
+  final Color? background;
+  final Color? foreground;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bg = accent ??
-        (tonal ? scheme.surfaceContainerHigh : scheme.primaryContainer);
-    final fg = accent != null
-        ? scheme.onPrimary
-        : (tonal ? scheme.onSurfaceVariant : scheme.onPrimaryContainer);
+    final extras = AppExtraColors.of(context);
+    final Color bg;
+    final Color fg;
+    switch (tone) {
+      case StatusPillTone.tonal:
+        bg = background ?? scheme.surfaceContainerHigh;
+        fg = foreground ?? scheme.onSurfaceVariant;
+      case StatusPillTone.primary:
+        bg = background ?? scheme.primaryContainer;
+        fg = foreground ?? scheme.onPrimaryContainer;
+      case StatusPillTone.tertiary:
+        bg = background ?? scheme.tertiaryContainer;
+        fg = foreground ?? scheme.onTertiaryContainer;
+      case StatusPillTone.warning:
+        bg = background ?? extras.warningContainer;
+        fg = foreground ?? extras.onWarningContainer;
+      case StatusPillTone.custom:
+        bg = background ?? scheme.surfaceContainerHigh;
+        fg = foreground ?? scheme.onSurfaceVariant;
+    }
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(AppColors.radiusPill),

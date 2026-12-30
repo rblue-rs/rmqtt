@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/connection_profile.dart';
 import '../models/validation_issue.dart';
-import '../theme/app_theme.dart';
 import '../widgets/app_scope.dart';
 import '../widgets/ui_primitives.dart';
 import 'profile_editor_screen.dart';
@@ -89,8 +88,7 @@ class ProfilesScreen extends StatelessWidget {
                                     if (unsupported > 0)
                                       StatusPill(
                                         label: '$unsupported 项不支持',
-                                        accent: AppExtraColors.of(context)
-                                            .warningContainer,
+                                        tone: StatusPillTone.warning,
                                       ),
                                   ],
                                 ),
