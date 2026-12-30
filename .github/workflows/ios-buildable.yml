@@ -54,4 +54,19 @@ jobs:
 
       - name: Build unsigned iOS example
         working-directory: examples/flutter/mqtt_flutter/example
-        run: flutter build ios --debug --no-codesign --no-pub
+        run: |
+          # Flutter 3.50+ may reject device builds without a Development Team even
+          # with --no-codesign. Generate Xcode project/Pods, then compile with signing
+          # explicitly disabled for CI (unsigned arm64 artifact; not App Store deploy).
+          flutter build ios --config-only --debug --no-pub
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM= \
+            CODE_SIGN_IDENTITY= \
+            build
