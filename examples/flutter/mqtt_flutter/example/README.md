@@ -1,18 +1,31 @@
-# rmqtt_flutter example
+# rmqtt_flutter 企业客户端 Demo
 
-Minimal Flutter app that depends on the experimental `rmqtt_flutter` FFI plugin
-source package. It does not connect to a broker and does not ship credentials or
-keys.
+Material 3 Expressive 企业级 MQTT 客户端演示，展示 `rmqtt_flutter` 的真实 API
+边界（非最小骨架示例）。
 
-On Android this sample is limited to `arm64-v8a`. Build the native library
-with `bash ../tool/build-native.sh android-arm64` (or let the plugin
-Gradle hook invoke that package-local script), then `flutter build apk --debug` from this
-directory. A debug APK is a **buildable** artifact, not an emulator or
-physical-device result.
+## 运行
 
-iOS device `arm64` library and `flutter build ios --no-codesign` require
-macOS and Xcode. That path is not runnable on a Linux host. `--no-codesign`
-is not physical-device verification. iOS does not promise always-on
-background MQTT.
+```sh
+cd examples/flutter/mqtt_flutter/example
+flutter pub get
+flutter run
+```
 
-Mobile Rust artifacts use `panic=abort`. A panic aborts the process.
+原生库需按父包 README 构建；连接真实 broker 前请配置本机档案。
+
+## 能力诚实边界
+
+- Keepalive 默认 `0`（关闭）
+- TLS/WSS 始终校验证书链与主机名（无 skip-verify）
+- MQTT 5 keepalive 0–4、Clean Start false、Will QoS 2 → Unsupported (6)
+- 有限重连（默认关）；单活动会话；QoS 2 仅 `PUBCOMP` 确认
+- 不承诺 Flutter Web 原生、真机 TLS 认证或 iOS 后台常驻
+
+产品边界文案收口在「设置 → 关于与能力边界」。
+
+## 测试
+
+```sh
+flutter analyze
+flutter test
+```

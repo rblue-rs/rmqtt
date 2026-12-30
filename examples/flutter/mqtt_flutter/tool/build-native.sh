@@ -8,8 +8,10 @@ if [[ ! -f "$NATIVE/Cargo.lock" || ! -f "$NATIVE/crates/mqtt-c/src/lib.rs" ]]; t
   exit 1
 fi
 kind="${1:-}"
-offline=()
-if [[ "${2:-}" == '--offline' ]]; then offline=(--offline); elif [[ $# -gt 1 ]]; then
+# Use a scalar flag (not an empty array): macOS /bin/bash 3.2 + `set -u` treats
+# `${offline[@]}` on an empty array as an unbound variable during CocoaPods builds.
+offline_arg=""
+if [[ "${2:-}" == '--offline' ]]; then offline_arg=--offline; elif [[ $# -gt 1 ]]; then
   echo 'error: only optional --offline is accepted' >&2; exit 2
 fi
 if [[ $# -gt 2 ]]; then echo 'error: too many arguments' >&2; exit 2; fi
@@ -25,7 +27,7 @@ require_target() {
 }
 case "$kind" in
   host)
-    "$CARGO" build -p mqtt-c --locked "${offline[@]}"
+    "$CARGO" build -p mqtt-c --locked ${offline_arg:+"$offline_arg"}
     echo "Native library built under $CARGO_TARGET_DIR/debug (set MQTT_NATIVE_LIBRARY for host tests)."
     ;;
   android-arm64)
@@ -47,7 +49,7 @@ case "$kind" in
     export CC="$clang" CXX="${clang}++" AR="${prebuilts[0]}/bin/llvm-ar"
     export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$clang"
     export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-Wl,-z,max-page-size=16384"
-    "$CARGO" build -p mqtt-c --locked --release --target "$triple" "${abort[@]}" "${offline[@]}"
+    "$CARGO" build -p mqtt-c --locked --release --target "$triple" "${abort[@]}" ${offline_arg:+"$offline_arg"}
     dest="$PKG/android/src/main/jniLibs/arm64-v8a"
     mkdir -p "$dest"
     cp "$CARGO_TARGET_DIR/$triple/release/libmqtt_c.so" "$dest/libmqtt_c.so"
@@ -63,7 +65,7 @@ case "$kind" in
     require_target aarch64-apple-ios
     export IPHONEOS_DEPLOYMENT_TARGET=15.0
     "$CARGO" rustc -p mqtt-c --lib --locked --release --target aarch64-apple-ios \
-      "${abort[@]}" "${offline[@]}" --crate-type staticlib
+      "${abort[@]}" ${offline_arg:+"$offline_arg"} --crate-type staticlib
     mkdir -p "$PKG/ios/Frameworks"
     cp "$CARGO_TARGET_DIR/aarch64-apple-ios/release/libmqtt_c.a" "$PKG/ios/Frameworks/libmqtt_c.a"
     ;;

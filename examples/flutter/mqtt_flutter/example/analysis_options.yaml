@@ -14,6 +14,10 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+  errors:
+    # Flutter 3.50 deprecates material.dart toward material_ui; keep stable
+    # material imports until the standalone package is the default for apps.
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the
