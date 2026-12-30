@@ -58,7 +58,7 @@ jobs:
           # Flutter 3.50+ may reject device builds without a Development Team even
           # with --no-codesign. Generate Xcode project/Pods, then compile with signing
           # explicitly disabled for CI (unsigned arm64 artifact; not App Store deploy).
-          flutter build ios --config-only --debug --no-pub
+          flutter build ios --config-only --debug --no-pub --no-codesign
           xcodebuild \
             -workspace ios/Runner.xcworkspace \
             -scheme Runner \
